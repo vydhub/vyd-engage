@@ -30,6 +30,8 @@ export const API_SCOPES = [
   // as rotas novas usam `requireExplicitScope`, sem a passagem das chaves legadas.
   'contracts:read',
   'captura:write',
+  // Lista de clientes para outro sistema manter a própria cópia (ex.: database do VYD Flow).
+  'companies:read',
 ] as const;
 
 export type ApiScope = (typeof API_SCOPES)[number];
