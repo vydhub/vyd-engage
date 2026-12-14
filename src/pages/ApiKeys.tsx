@@ -79,6 +79,10 @@ const SCOPE_GROUPS: { resource: string; scopes: { value: string; label: string }
     scopes: [{ value: 'contracts:read', label: 'Ler' }],
   },
   {
+    resource: 'Clientes',
+    scopes: [{ value: 'companies:read', label: 'Ler' }],
+  },
+  {
     resource: 'Radar',
     scopes: [{ value: 'captura:write', label: 'Escrever' }],
   },
@@ -95,6 +99,7 @@ const SCOPE_LABELS: Record<string, string> = {
   'reports:read': 'Relatórios: Ler',
   'webhooks:manage': 'Webhooks: Gerenciar',
   'contracts:read': 'Contratos: Ler',
+  'companies:read': 'Clientes: Ler',
   'captura:write': 'Radar: Escrever',
 };
 

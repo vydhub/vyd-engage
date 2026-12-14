@@ -346,6 +346,7 @@ import parceiroRoutes from './routes/parceiros.js';
 import portalParceiroRoutes from './routes/portalParceiro.js';
 // Captura de Demandas: rotas de máquina (chave ou HMAC) e rotas de tela (sessão)
 import capturaRoutes, { corpoCruDosEventos } from './routes/captura.js';
+import clientesApiRoutes from './routes/clientes.js';
 import contratosApiRoutes from './routes/contratos.js';
 import gestaoContratosRoutes from './routes/gestaoContratos.js';
 import capturaRelatorioRoutes from './routes/capturaRelatorio.js';
@@ -546,6 +547,7 @@ v1Router.use('/contacts', contactRoutes);
 // Captura de Demandas (spec captura-demandas, filha 02).
 v1Router.use('/captura', capturaRoutes);
 v1Router.use('/contratos', contratosApiRoutes);
+v1Router.use('/clientes', clientesApiRoutes);
 v1Router.use('/gestao-contratos', gestaoContratosRoutes);
 v1Router.use('/captura-relatorio', capturaRelatorioRoutes);
 // scaffolding anchor — do not remove
