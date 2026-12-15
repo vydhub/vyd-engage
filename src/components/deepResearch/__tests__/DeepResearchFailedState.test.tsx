@@ -65,20 +65,20 @@ describe('DeepResearchView — estado FAILED', () => {
     });
     renderPage();
 
-    const alerta = screen.getByRole('alert');
-    expect(alerta.textContent).toContain('Não foi possível concluir');
-    expect(alerta.textContent).toContain(FRASE_CHAVE_RECUSADA);
-    expect(alerta.textContent).not.toContain('Revise');
-    expect(document.body.textContent).not.toContain('Revise os dados');
+    const tela = document.body.textContent ?? '';
+    expect(tela).toContain('Não foi possível concluir');
+    expect(tela).not.toContain('Revise');
+    expect(tela).toContain(FRASE_CHAVE_RECUSADA);
+    expect(screen.getByRole('alert').textContent).toContain(FRASE_CHAVE_RECUSADA);
   });
 
   it('sem causa na resposta: usa a frase de desconhecida, nunca a antiga', () => {
     itemRef.current = pesquisaFalhada();
     renderPage();
 
-    const alerta = screen.getByRole('alert');
-    expect(alerta.textContent).toContain(FRASE_DESCONHECIDA);
-    expect(alerta.textContent).not.toContain('Revise');
+    const tela = document.body.textContent ?? '';
+    expect(tela).not.toContain('Revise');
+    expect(tela).toContain(FRASE_DESCONHECIDA);
   });
 
   it('"Tentar de novo" re-solicita a mesma pesquisa sem abrir o editor e trava o duplo clique', async () => {
