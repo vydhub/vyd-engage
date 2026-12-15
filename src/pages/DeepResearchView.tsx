@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
-import { ArrowLeft, Pencil, Sparkles, FileEdit, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Pencil, Sparkles, FileEdit, AlertTriangle, RotateCw } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Button } from '../components/ui/button';
 import {
@@ -16,8 +16,13 @@ import { sanitizeReportMarkdown } from '../components/deepResearch/sanitizeRepor
 import { ReportViewer } from '../components/deepResearch/ReportViewer';
 import { ResearchEditor } from '../components/deepResearch/ResearchEditor';
 import { AdminProcessPanel } from '../components/deepResearch/AdminProcessPanel';
-import { useDeepResearchItem, useDeepResearchTemplates } from '../hooks/useDeepResearch';
+import {
+  useDeepResearchActions,
+  useDeepResearchItem,
+  useDeepResearchTemplates,
+} from '../hooks/useDeepResearch';
 import { useAuth } from '../contexts/AuthContext';
+import type { DeepResearchFailure } from '../types/deepResearch';
 
 export function DeepResearchView() {
   const { id } = useParams<{ id: string }>();
@@ -28,6 +33,22 @@ export function DeepResearchView() {
   const itemQuery = useDeepResearchItem(id);
   const templatesQuery = useDeepResearchTemplates();
   const [editorOpen, setEditorOpen] = useState(false);
+  const { updateResearch } = useDeepResearchActions();
+  const [retrying, setRetrying] = useState(false);
+
+  // Re-solicita a MESMA pesquisa pelo caminho que já existe (status →
+  // RESEARCHING limpa o disparo anterior e redispara no backend). Sem editor.
+  const retry = async () => {
+    if (!item || retrying) return;
+    setRetrying(true);
+    try {
+      await updateResearch(item.id, { status: 'RESEARCHING' }, { silent: true });
+    } catch {
+      // toast no hook
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   const item = itemQuery.data;
   const rawMarkdown = item?.reportMarkdown ?? '';
@@ -53,6 +74,13 @@ export function DeepResearchView() {
       sourceCount={sourceCount}
       truncated={truncated}
       missingSections={missingSections}
+    />
+  ) : item.status === 'FAILED' ? (
+    <FailedState
+      failure={item.falha}
+      onEdit={() => setEditorOpen(true)}
+      onRetry={retry}
+      retrying={retrying}
     />
   ) : (
     <StatusState status={item.status} onEdit={() => setEditorOpen(true)} />
@@ -145,7 +173,7 @@ function StatusState({
   status,
   onEdit,
 }: {
-  status: 'DRAFT' | 'RESEARCHING' | 'COMPLETED' | 'FAILED';
+  status: 'DRAFT' | 'RESEARCHING' | 'COMPLETED';
   onEdit: () => void;
 }) {
   const config = {
@@ -166,17 +194,6 @@ function StatusState({
         </Button>
       ),
     },
-    FAILED: {
-      icon: <AlertTriangle className="h-10 w-10 text-red-400" />,
-      title: 'Não foi possível concluir',
-      desc: 'Houve um problema ao gerar o relatório. Revise os dados e solicite novamente.',
-      action: (
-        <Button className="mt-4" onClick={onEdit}>
-          <Pencil className="mr-1 h-4 w-4" />
-          Revisar
-        </Button>
-      ),
-    },
     COMPLETED: {
       icon: <Sparkles className="h-10 w-10 text-primary" />,
       title: 'Relatório indisponível',
@@ -191,6 +208,52 @@ function StatusState({
       <p className="mt-3 font-medium text-gray-900">{config.title}</p>
       <p className="mt-1 max-w-md text-sm text-gray-500">{config.desc}</p>
       {config.action}
+    </div>
+  );
+}
+
+/**
+ * Frase de recuo quando a API não trouxe a causa (resposta de outro formato).
+ * Mesmo texto do código `desconhecida` do backend — nunca culpa os dados.
+ */
+const FAILURE_FALLBACK_MESSAGE =
+  'Não foi possível concluir a pesquisa, e o motivo não foi identificado. Tente de novo; se persistir, avise o administrador da plataforma.';
+
+/**
+ * Pesquisa FAILED (FRG-180): diz o motivo que o backend derivou do erro do
+ * provedor e oferece tentar de novo sem abrir o editor. "Revisar" continua para
+ * quem quiser mudar os dados.
+ */
+export function FailedState({
+  failure,
+  onEdit,
+  onRetry,
+  retrying,
+}: {
+  failure?: DeepResearchFailure;
+  onEdit: () => void;
+  onRetry: () => void;
+  retrying: boolean;
+}) {
+  const message = failure?.mensagem?.trim() || FAILURE_FALLBACK_MESSAGE;
+  return (
+    <div
+      role="alert"
+      className="flex flex-col items-center justify-center rounded-md border border-dashed border-border bg-card py-16 text-center"
+    >
+      <AlertTriangle className="h-10 w-10 text-danger" aria-hidden="true" />
+      <p className="mt-3 font-medium text-foreground">Não foi possível concluir</p>
+      <p className="mt-1 max-w-md text-sm text-foreground">{message}</p>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <Button onClick={onRetry} disabled={retrying} aria-busy={retrying}>
+          <RotateCw className={retrying ? 'mr-1 h-4 w-4 animate-spin' : 'mr-1 h-4 w-4'} />
+          {retrying ? 'Solicitando…' : 'Tentar de novo'}
+        </Button>
+        <Button variant="outline" onClick={onEdit} disabled={retrying}>
+          <Pencil className="mr-1 h-4 w-4" />
+          Revisar
+        </Button>
+      </div>
     </div>
   );
 }
