@@ -120,9 +120,9 @@ describe('deepResearchService — leitura de pesquisa FAILED', () => {
     expect(r).not.toHaveProperty('promptUsed');
     expect(r).not.toHaveProperty('providerResponseId');
     // Multi-tenant: a leitura continua filtrando pelo tenant.
-    expect(prismaMock.deepResearch.findFirst.mock.calls[0]![0]).toMatchObject({
-      where: { id: 'r1', tenantId: 't1' },
-    });
+    expect(prismaMock.deepResearch.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'r1', tenantId: 't1' } })
+    );
   });
 
   it('platform admin recebe a falha E o texto cru que já via', async () => {
