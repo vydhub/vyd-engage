@@ -84,12 +84,7 @@ function toClientResearch<
   const withFailure = falha ? { ...research, falha } : research;
   if (includePrompt) return withFailure;
   // Usuário comum não recebe o prompt nem detalhes técnicos do provider.
-  const {
-    promptUsed: _p,
-    providerResponseId: _r,
-    providerError: _e,
-    ...rest
-  } = withFailure;
+  const { promptUsed: _p, providerResponseId: _r, providerError: _e, ...rest } = withFailure;
   return rest;
 }
 

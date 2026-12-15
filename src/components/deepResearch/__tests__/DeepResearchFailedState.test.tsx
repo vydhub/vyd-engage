@@ -110,6 +110,25 @@ describe('DeepResearchView — estado FAILED', () => {
     );
   });
 
+  it('causa que depende do administrador avisa que tentar de novo vai falhar igual, sem esconder o botão', () => {
+    itemRef.current = pesquisaFalhada({
+      falha: { codigo: 'chave_recusada', mensagem: FRASE_CHAVE_RECUSADA },
+    });
+    renderPage();
+    expect(screen.getByRole('alert').textContent).toContain(
+      'Tentar de novo vai falhar do mesmo jeito até o administrador resolver.'
+    );
+    expect(screen.getByRole('button', { name: /Tentar de novo/ })).not.toBeDisabled();
+  });
+
+  it('causa passageira não leva o aviso de que depende do administrador', () => {
+    itemRef.current = pesquisaFalhada({
+      falha: { codigo: 'limite_temporario', mensagem: 'O motor atingiu o limite.' },
+    });
+    renderPage();
+    expect(screen.getByRole('alert').textContent).not.toContain('até o administrador resolver');
+  });
+
   it('"Revisar" continua abrindo o editor', () => {
     itemRef.current = pesquisaFalhada({
       falha: { codigo: 'indisponivel', mensagem: 'O motor de pesquisa está indisponível.' },

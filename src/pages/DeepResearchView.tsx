@@ -220,6 +220,17 @@ const FAILURE_FALLBACK_MESSAGE =
   'Não foi possível concluir a pesquisa, e o motivo não foi identificado. Tente de novo; se persistir, avise o administrador da plataforma.';
 
 /**
+ * Causas que só o administrador resolve: tentar de novo não adianta até ele
+ * agir, e a tela diz isso em vez de fingir o contrário (R5 da FRG-180).
+ */
+const ADMIN_ONLY_CAUSES: ReadonlySet<string> = new Set([
+  'chave_recusada',
+  'sem_credito',
+  'nao_configurado',
+]);
+const ADMIN_ONLY_NOTE = 'Tentar de novo vai falhar do mesmo jeito até o administrador resolver.';
+
+/**
  * Pesquisa FAILED (FRG-180): diz o motivo que o backend derivou do erro do
  * provedor e oferece tentar de novo sem abrir o editor. "Revisar" continua para
  * quem quiser mudar os dados.
@@ -236,6 +247,7 @@ export function FailedState({
   retrying: boolean;
 }) {
   const message = failure?.mensagem?.trim() || FAILURE_FALLBACK_MESSAGE;
+  const adminOnly = !!failure && ADMIN_ONLY_CAUSES.has(failure.codigo);
   return (
     <div
       role="alert"
@@ -244,6 +256,7 @@ export function FailedState({
       <AlertTriangle className="h-10 w-10 text-danger" aria-hidden="true" />
       <p className="mt-3 font-medium text-foreground">Não foi possível concluir</p>
       <p className="mt-1 max-w-md text-sm text-foreground">{message}</p>
+      {adminOnly && <p className="mt-2 max-w-md text-sm text-foreground">{ADMIN_ONLY_NOTE}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         <Button onClick={onRetry} disabled={retrying} aria-busy={retrying}>
           <RotateCw className={retrying ? 'mr-1 h-4 w-4 animate-spin' : 'mr-1 h-4 w-4'} />
