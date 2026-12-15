@@ -8,6 +8,7 @@ import { buildExperienceContext } from './deepResearch/experienceContext.js';
 import { getProvider } from './deepResearch/deepResearchProvider.js';
 import { avaliarCompletude } from './deepResearch/completeness.js';
 import { continuarRelatorio } from './deepResearch/continueReport.js';
+import { classifyProviderError, type ResearchFailure } from './deepResearch/failureCause.js';
 import type { ResearchSource } from './deepResearch/providers/types.js';
 import { logger } from '../utils/logger.js';
 
@@ -63,17 +64,27 @@ const companyRef = { select: { id: true, name: true } } as const;
 /**
  * Remove o prompt montado (`promptUsed`) da resposta quando o solicitante não é
  * platform admin — o prompt é IP da plataforma e nunca chega ao usuário final.
+ *
+ * Pesquisa FAILED leva `falha` ({ codigo, mensagem }) para TODO usuário do
+ * tenant (FRG-180): a causa derivada do `providerError` em linguagem comum. O
+ * texto cru do provedor continua só para o platform admin.
  */
 function toClientResearch<
   T extends {
+    status?: DeepResearchStatus | string;
     promptUsed?: string;
     providerResponseId?: string | null;
     providerError?: string | null;
   },
 >(research: T, includePrompt: boolean) {
-  if (includePrompt) return research;
+  const falha: ResearchFailure | undefined =
+    research.status === DeepResearchStatus.FAILED
+      ? classifyProviderError(research.providerError)
+      : undefined;
+  const withFailure = falha ? { ...research, falha } : research;
+  if (includePrompt) return withFailure;
   // Usuário comum não recebe o prompt nem detalhes técnicos do provider.
-  const { promptUsed: _p, providerResponseId: _r, providerError: _e, ...rest } = research;
+  const { promptUsed: _p, providerResponseId: _r, providerError: _e, ...rest } = withFailure;
   return rest;
 }
 
@@ -181,13 +192,15 @@ export const deepResearchService = {
           updatedAt: true,
           template: { select: { id: true, name: true } },
           company: companyRef,
+          // Só para derivar `falha` (FRG-180); o texto cru não sai na lista.
+          providerError: true,
         },
       }),
       prisma.deepResearch.count({ where }),
     ]);
 
     return {
-      items,
+      items: items.map((item) => toClientResearch(item, false)),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   },

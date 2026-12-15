@@ -57,6 +57,26 @@ export interface DeepResearchReportMeta {
   missingSections?: string[];
 }
 
+/** Código da causa de uma pesquisa FAILED (derivado no backend, FRG-180). */
+export type DeepResearchFailureCode =
+  | 'chave_recusada'
+  | 'sem_credito'
+  | 'limite_temporario'
+  | 'nao_configurado'
+  | 'sem_conteudo'
+  | 'tempo_limite'
+  | 'indisponivel'
+  | 'desconhecida';
+
+/**
+ * Causa de uma pesquisa FAILED em linguagem comum — chega a todo usuário do
+ * tenant. O texto técnico (`providerError`) continua só para platform admin.
+ */
+export interface DeepResearchFailure {
+  codigo: DeepResearchFailureCode;
+  mensagem: string;
+}
+
 /** Item da lista — não carrega o markdown completo nem o prompt. */
 export interface DeepResearchListItem {
   id: string;
@@ -70,6 +90,8 @@ export interface DeepResearchListItem {
   createdAt: string;
   updatedAt: string;
   template?: DeepResearchTemplateRef | null;
+  /** Presente só quando `status === 'FAILED'`. */
+  falha?: DeepResearchFailure;
 }
 
 /** Detalhe de uma pesquisa. `promptUsed` só vem para platform admins. */
