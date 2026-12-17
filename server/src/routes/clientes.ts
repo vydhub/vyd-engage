@@ -6,11 +6,12 @@ import type { AppError } from '../middleware/errorHandler.js';
 import { logger } from '../utils/logger.js';
 
 /**
- * GET /api/v1/clientes?cursor=&limite=
+ * GET /api/v1/clientes?cursor=&limite=&status=
  *
- * Só por chave com o escopo explícito `companies:read`. Lista as empresas do tenant da chave
- * com status cliente ativo ou inativo e não apagadas (prospect não entra). Devolve só o
- * necessário para outro sistema manter a própria lista de nomes: id, razão social, status.
+ * Só por chave com o escopo explícito `companies:read`. Lista as empresas não apagadas do
+ * tenant da chave. Sem `status`, só cliente ativo ou inativo (prospect não entra); com
+ * `status=todos`, todas, prospect inclusive. Devolve só o necessário para outro sistema
+ * manter a própria lista de nomes: id, nome (o "Nome da empresa" do cadastro), status.
  *
  * `total` é a quantidade completa do filtro, para quem lê em páginas conferir que não
  * perdeu nenhuma antes de tratar como removido o que não veio.
@@ -22,6 +23,7 @@ const STATUS_DE_CLIENTE = ['CLIENTE_ATIVO', 'INATIVO'] as const;
 const consultaSchema = z.object({
   cursor: z.string().uuid().optional(),
   limite: z.coerce.number().int().min(1).max(500).optional(),
+  status: z.enum(['todos']).optional(),
 });
 
 router.get(
@@ -45,7 +47,9 @@ router.get(
       const where = {
         tenantId,
         deletedAt: null,
-        clientStatus: { in: [...STATUS_DE_CLIENTE] },
+        ...(consulta.data.status === 'todos'
+          ? {}
+          : { clientStatus: { in: [...STATUS_DE_CLIENTE] } }),
       };
 
       const [total, empresas] = await Promise.all([
