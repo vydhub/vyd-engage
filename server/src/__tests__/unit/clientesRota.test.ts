@@ -36,7 +36,11 @@ const ID1 = '11111111-1111-4111-8111-111111111111';
 const ID2 = '22222222-2222-4222-8222-222222222222';
 const chamadas = () =>
   (prismaMock.company.findMany as unknown as Mock).mock.calls as Array<[{ where: unknown }]>;
-const empresa = (id: string, name: string, clientStatus: 'CLIENTE_ATIVO' | 'INATIVO') => ({
+const empresa = (
+  id: string,
+  name: string,
+  clientStatus: 'PROSPECT' | 'CLIENTE_ATIVO' | 'INATIVO'
+) => ({
   id,
   name,
   clientStatus,
@@ -113,8 +117,42 @@ describe('GET /api/v1/clientes', () => {
     expect(chamadas()[1][0].where).toMatchObject({ id: { gt: ID1 } });
   });
 
-  it('recusa cursor e limite inválidos com 422', async () => {
+  it('com status=todos traz todas as empresas não apagadas, prospect inclusive', async () => {
+    prismaMock.company.count.mockResolvedValue(2);
+    prismaMock.company.findMany.mockResolvedValue([
+      empresa(ID1, 'ALFA', 'PROSPECT'),
+      empresa(ID2, 'BETA', 'CLIENTE_ATIVO'),
+    ] as never);
+    const res = await request(app).get('/api/v1/clientes?status=todos');
+    expect(res.status).toBe(200);
+    expect(res.body.itens.map((i: { status: string }) => i.status)).toEqual([
+      'PROSPECT',
+      'CLIENTE_ATIVO',
+    ]);
+    expect(res.body.total).toBe(2);
+    const where = { tenantId: 'tenant-k2', deletedAt: null };
+    expect(chamadas()[0][0].where).toEqual(where);
+    expect(prismaMock.company.count).toHaveBeenCalledWith({ where });
+  });
+
+  it('com status=todos o cursor continua valendo', async () => {
+    prismaMock.company.count.mockResolvedValue(2);
+    prismaMock.company.findMany.mockResolvedValue([empresa(ID2, 'BETA', 'PROSPECT')] as never);
+    const res = await request(app).get(`/api/v1/clientes?status=todos&limite=1&cursor=${ID1}`);
+    expect(res.status).toBe(200);
+    expect(chamadas()[0][0].where).toEqual({
+      tenantId: 'tenant-k2',
+      deletedAt: null,
+      id: { gt: ID1 },
+    });
+  });
+
+  it('recusa cursor, limite e status inválidos com 422', async () => {
     expect((await request(app).get('/api/v1/clientes?cursor=abc')).status).toBe(422);
     expect((await request(app).get('/api/v1/clientes?limite=9999')).status).toBe(422);
+    const status = await request(app).get('/api/v1/clientes?status=PROSPECT');
+    expect(status.status).toBe(422);
+    expect(status.body.campo).toBe('status');
+    expect(prismaMock.company.findMany).not.toHaveBeenCalled();
   });
 });
